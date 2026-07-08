@@ -7,6 +7,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/NikitaShatalov97/wevLibrary/database"
+	"github.com/NikitaShatalov97/wevLibrary/handlers"
+	"github.com/NikitaShatalov97/wevLibrary/repository"
+	"github.com/NikitaShatalov97/wevLibrary/service"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -25,7 +29,22 @@ func main() {
 		logger:    logger,
 	}
 
+	dsn := "host=localhost port=5432 user=postgres password=123 dbname=books sslmode=disable"
+
+	db, err := database.NewConnection(dsn)
+
+	repo := repository.NewBookRepository(db)
+
+	serv := service.NewBookService(repo)
+
+	handlers := handlers.NewHandler(*serv)
+
+	if err != nil {
+		fmt.Println(err)
+	}
+
 	mux := chi.NewMux()
+	mux.Get("/v1/book/{id}", handlers.GetBookById)
 	mux.Get("/", helloHandler)
 
 	srv := http.Server{
@@ -37,7 +56,7 @@ func main() {
 	}
 
 	logger.Printf("starting server on port %d\n", app.port)
-	err := srv.ListenAndServe()
+	err = srv.ListenAndServe()
 	logger.Fatal(err)
 }
 
